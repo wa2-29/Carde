@@ -5,10 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>بطاقات المراجعة الذكية</title>
   <style>
-    /* إعدادات عامة + منع النسخ والتحديد لحماية المحتوى */
     * {
       box-sizing: border-box;
-      user-select: none; /* يمنع تظليل أو نسخ النص */
+      user-select: none;
       -webkit-user-select: none;
     }
 
@@ -21,6 +20,39 @@
       flex-direction: column;
       align-items: center;
       min-height: 100vh;
+    }
+
+    /* شريط الإحصائيات العلوي */
+    .stats-bar {
+      width: 100%;
+      max-width: 450px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 10px;
+      margin-bottom: 12px;
+      font-size: 13px;
+    }
+
+    .stats-counts span {
+      margin-right: 10px;
+      font-weight: bold;
+    }
+
+    .count-new { color: #60a5fa; }
+    .count-due { color: #4ade80; }
+
+    .btn-reset-small {
+      background: rgba(255,255,255,0.15);
+      color: #fff;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      cursor: pointer;
     }
 
     .card-container {
@@ -70,7 +102,6 @@
       line-height: 1.6;
     }
 
-    /* تصميم الخلفية (الجدول) */
     .back-header {
       background: linear-gradient(90deg, #1e3a8a, #2563eb, #0d9488);
       color: #fff;
@@ -113,7 +144,6 @@
       vertical-align: top;
     }
 
-    /* إخفاء الإجابة في البداية */
     #back-section {
       display: none;
       margin-top: 15px;
@@ -121,7 +151,6 @@
       padding-top: 15px;
     }
 
-    /* أزرار التحكم */
     .controls {
       width: 100%;
       max-width: 450px;
@@ -169,34 +198,49 @@
     .btn-hard  { background: #d97706; }
     .btn-good  { background: #16a34a; }
     .btn-easy  { background: #2563eb; }
+
+    /* شاشة الانتهاء */
+    #done-screen {
+      display: none;
+      text-align: center;
+      padding: 30px 15px;
+    }
+    #done-screen h2 {
+      color: #16a34a;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
-<body oncontextmenu="return false;"> <!-- يمنع القائمة المنبثقة عند الضغط المطول -->
+<body oncontextmenu="return false;">
 
-  <div class="card-container">
-    <!-- الوجه (Front) -->
+  <!-- شريط الإحصائيات -->
+  <div class="stats-bar">
+    <div class="stats-counts">
+      متبقٍ للمراجعة: <span id="due-count" class="count-due">0</span>
+    </div>
+    <button class="btn-reset-small" onclick="resetProgress()">إعادة ضبط التقدم</button>
+  </div>
+
+  <!-- حاوية البطاقة -->
+  <div class="card-container" id="card-area">
     <div id="front-section">
-      <div class="badge" dir="ltr">VOCABULARY A2 (Set 2) - Card 1 / 22</div>
+      <div class="badge" id="card-badge" dir="ltr"></div>
       
       <div class="front-box">
         <span style="color:#1d4ed8; font-weight:bold;">الكلمة بالعربي:</span>
-        <span class="meaning-red">نصيحة، إكرامية، طرف أو رأس شيء، يميل أو يقلب</span>
+        <span class="meaning-red" id="front-meaning"></span>
       </div>
 
       <div class="sentences-box">
         <div style="color:#0f766e; font-weight:bold; margin-bottom:4px;">الجمل الموجودة بالنص بالعربي:</div>
-        • أعطاني معلمي نصيحة مفيدة. / إليك بعض النصائح لتعلم الإنجليزية.<br>
-        • تركت إكرامية للنادل.<br>
-        • رأس قلمي مكسور. / لدى الكلب طرف أبيض في ذيله.<br>
-        • قلب الصندوق. / مال الكأس وانسكب الماء.
+        <div id="front-sentences"></div>
       </div>
     </div>
 
-    <!-- الخلف (Back) -->
     <div id="back-section">
       <div class="back-header">
-        <span>1. <span dir="ltr">Tip</span></span>
-        <span class="tag" dir="ltr">Noun / Verb</span>
+        <span id="back-word"></span>
+        <span class="tag" id="back-pos" dir="ltr"></span>
       </div>
 
       <table>
@@ -206,52 +250,186 @@
             <th>جملة A2 والترجمة</th>
           </tr>
         </thead>
-        <tbody>
-          <tr>
-            <td><strong>المعنى الأول:</strong> نصيحة أو معلومة مفيدة</td>
-            <td dir="ltr" style="text-align:left;">
-              <strong>My teacher gave me a useful tip.</strong><br>
-              <span dir="rtl" style="display:block; text-align:right; color:#475569;">أعطاني معلمي نصيحة مفيدة.</span>
-            </td>
-          </tr>
-          <tr>
-            <td><strong>المعنى الثاني:</strong> إكرامية</td>
-            <td dir="ltr" style="text-align:left;">
-              <strong>I left a tip for the waiter.</strong><br>
-              <span dir="rtl" style="display:block; text-align:right; color:#475569;">تركت إكرامية للنادل.</span>
-            </td>
-          </tr>
-        </tbody>
+        <tbody id="back-rows"></tbody>
       </table>
     </div>
   </div>
 
-  <!-- أزرار التفاعل أسفل البطاقة -->
-  <div class="controls">
+  <!-- شاشة الانتهاء من مراجعة اليوم -->
+  <div class="card-container" id="done-screen">
+    <h2>أحسنت! 🎉</h2>
+    <p>لقد أكملت مراجعة جميع البطاقات المستحقة الآن.</p>
+    <p style="font-size:13px; color:#475569;">ستعود البطاقات تلقائياً في موعد مراجعتها القادم.</p>
+    <button class="btn-show" style="margin-top:15px;" onclick="resetProgress()">مراجعة الكل من جديد</button>
+  </div>
+
+  <!-- أزرار التحكم -->
+  <div class="controls" id="controls-area">
     <button id="show-answer-btn" class="btn-show" onclick="showAnswer()">إظهار الإجابة</button>
 
     <div id="rating-section" class="rating-buttons">
-      <button class="rate-btn btn-again" onclick="nextCard('مجدداً')">مجدداً <span>&lt;10 د</span></button>
-      <button class="rate-btn btn-hard" onclick="nextCard('صعب')">صعب <span>43 د</span></button>
-      <button class="rate-btn btn-good" onclick="nextCard('جيد')">جيد <span>55 د</span></button>
-      <button class="rate-btn btn-easy" onclick="nextCard('سهل')">سهل <span>5 أيام</span></button>
+      <button class="rate-btn btn-again" onclick="rateCard('again')">مجدداً <span id="time-again">&lt;1 د</span></button>
+      <button class="rate-btn btn-hard"  onclick="rateCard('hard')">صعب <span id="time-hard">12 د</span></button>
+      <button class="rate-btn btn-good"  onclick="rateCard('good')">جيد <span id="time-good">1 ي</span></button>
+      <button class="rate-btn btn-easy"  onclick="rateCard('easy')">سهل <span id="time-easy">4 ي</span></button>
     </div>
   </div>
 
   <script>
-    function showAnswer() {
-      document.getElementById('back-section').style.display = 'block';
-      document.getElementById('show-answer-btn').style.display = 'none';
-      document.getElementById('rating-section').style.display = 'grid';
+    // ==========================================
+    // 1. قائمة البطاقات (أضيفي بطاقاتك الجديدة هنا)
+    // ==========================================
+    const cardsData = [
+      {
+        id: "card_1",
+        badge: "VOCABULARY A2 (Set 2) - Card 1 / 3",
+        frontMeaning: "نصيحة، إكرامية، طرف أو رأس شيء، يميل أو يقلب",
+        frontSentences: "• أعطاني معلمي نصيحة مفيدة.<br>• تركت إكرامية للنادل.<br>• رأس قلمي مكسور.",
+        word: "1. Tip",
+        pos: "Noun / Verb",
+        rows: [
+          { meaning: "<strong>المعنى الأول:</strong> نصيحة أو معلومة مفيدة", en: "My teacher gave me a useful tip.", ar: "أعطاني معلمي نصيحة مفيدة." },
+          { meaning: "<strong>المعنى الثاني:</strong> إكرامية", en: "I left a tip for the waiter.", ar: "تركت إكرامية للنادل." }
+        ]
+      },
+      {
+        id: "card_2",
+        badge: "VOCABULARY A2 (Set 2) - Card 2 / 3",
+        frontMeaning: "يؤجل، يرتب، ينظم",
+        frontSentences: "• يجب علينا تأجيل الاجتماع إلى الغد.<br>• أين يمكنني ترتيب الكتب؟",
+        word: "2. Arrange",
+        pos: "Verb",
+        rows: [
+          { meaning: "<strong>المعنى الأول:</strong> يرتب أو ينظم", en: "She arranged the books on the shelf.", ar: "رتبت الكتب على الرف." },
+          { meaning: "<strong>المعنى الثاني:</strong> يتفق على موعد", en: "We arranged to meet at 5 PM.", ar: "اتفقنا على أن نلتقي الساعة الخامسة." }
+        ]
+      },
+      {
+        id: "card_3",
+        badge: "VOCABULARY A2 (Set 2) - Card 3 / 3",
+        frontMeaning: "مريح، هادئ",
+        frontSentences: "• هذا الكرسي مريح جداً للجلوس.<br>• أشعر بالراحة في بيتي.",
+        word: "3. Comfortable",
+        pos: "Adjective",
+        rows: [
+          { meaning: "<strong>المعنى:</strong> مريح (للملابس أو الأثاث أو الشعور)", en: "These shoes are very comfortable.", ar: "هذا الحذاء مريح جداً." }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 2. نظام التكرار المتباعد وحفظ التقدم
+    // ==========================================
+    const STORAGE_KEY = "anki_miniapp_progress_v1";
+    let progress = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+    let currentCard = null;
+
+    function saveProgress() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
     }
 
-    function nextCard(choice) {
-      alert('تم تسجيل تقييمك: (' + choice + '). في التطبيق الكامل سيتم الانتقال للبطاقة التالية تلقائياً وحساب موعد المراجعة القادم!');
-      // إعادة البطاقة للوجه للتجربة
-      document.getElementById('back-section').style.display = 'none';
-      document.getElementById('rating-section').style.display = 'none';
-      document.getElementById('show-answer-btn').style.display = 'block';
+    function getDueCards() {
+      const now = Date.now();
+      return cardsData.filter(card => {
+        const p = progress[card.id];
+        return !p || p.nextReview <= now;
+      });
     }
+
+    function loadNextCard() {
+      const dueCards = getDueCards();
+      document.getElementById("due-count").innerText = dueCards.length;
+
+      if (dueCards.length === 0) {
+        document.getElementById("card-area").style.display = "none";
+        document.getElementById("controls-area").style.display = "none";
+        document.getElementById("done-screen").style.display = "block";
+        return;
+      }
+
+      document.getElementById("card-area").style.display = "block";
+      document.getElementById("controls-area").style.display = "block";
+      document.getElementById("done-screen").style.display = "none";
+
+      currentCard = dueCards[0];
+
+      // عرض الوجه
+      document.getElementById("card-badge").innerText = currentCard.badge;
+      document.getElementById("front-meaning").innerText = currentCard.frontMeaning;
+      document.getElementById("front-sentences").innerHTML = currentCard.frontSentences;
+
+      // تجهيز الخلف
+      document.getElementById("back-word").innerText = currentCard.word;
+      document.getElementById("back-pos").innerText = currentCard.pos;
+
+      const tbody = document.getElementById("back-rows");
+      tbody.innerHTML = "";
+      currentCard.rows.forEach(row => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${row.meaning}</td>
+            <td dir="ltr" style="text-align:left;">
+              <strong>${row.en}</strong><br>
+              <span dir="rtl" style="display:block; text-align:right; color:#475569;">${row.ar}</span>
+            </td>
+          </tr>
+        `;
+      });
+
+      // إعادة الأزرار للوضع الافتراضي
+      document.getElementById("back-section").style.display = "none";
+      document.getElementById("rating-section").style.display = "none";
+      document.getElementById("show-answer-btn").style.display = "block";
+    }
+
+    function showAnswer() {
+      document.getElementById("back-section").style.display = "block";
+      document.getElementById("show-answer-btn").style.display = "none";
+      document.getElementById("rating-section").style.display = "grid";
+    }
+
+    function rateCard(rating) {
+      if (!currentCard) return;
+
+      const now = Date.now();
+      const MINUTE = 60 * 1000;
+      const DAY = 24 * 60 * MINUTE;
+
+      let p = progress[currentCard.id] || { interval: 1, reps: 0 };
+
+      if (rating === "again") {
+        // تعود للمراجعة بعد دقيقة واحدة
+        p.nextReview = now + 1 * MINUTE;
+        p.interval = 1;
+        p.reps = 0;
+      } else if (rating === "hard") {
+        // تعود بعد 12 دقيقة
+        p.nextReview = now + 12 * MINUTE;
+      } else if (rating === "good") {
+        p.reps += 1;
+        p.interval = p.reps === 1 ? 1 : p.interval * 2;
+        p.nextReview = now + p.interval * DAY;
+      } else if (rating === "easy") {
+        p.reps += 1;
+        p.interval = p.reps === 1 ? 4 : p.interval * 3;
+        p.nextReview = now + p.interval * DAY;
+      }
+
+      progress[currentCard.id] = p;
+      saveProgress();
+      loadNextCard();
+    }
+
+    function resetProgress() {
+      if (confirm("هل أنت متأكد من إعادة ضبط تقدم المراجعة لجميع البطاقات؟")) {
+        progress = {};
+        saveProgress();
+        loadNextCard();
+      }
+    }
+
+    // تشغيل التطبيق عند فتح الصفحة
+    loadNextCard();
   </script>
 
 </body>
