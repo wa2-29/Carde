@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بطاقات المراجعة الذكية</title>
+  <style>
+    /* إعدادات عامة + منع النسخ والتحديد لحماية المحتوى */
+    * {
+      box-sizing: border-box;
+      user-select: none; /* يمنع تظليل أو نسخ النص */
+      -webkit-user-select: none;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background-color: #e2e8f0;
+      margin: 0;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .card-container {
+      width: 100%;
+      max-width: 450px;
+      background: #f1f5f9;
+      border: 1.5px solid #93c5fd;
+      border-radius: 12px;
+      padding: 12px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+      margin-bottom: 15px;
+    }
+
+    .badge {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: bold;
+      display: inline-block;
+      margin-bottom: 10px;
+    }
+
+    .front-box {
+      background: #ffffff;
+      border: 1px solid #93c5fd;
+      border-right: 4px solid #2563eb;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+    }
+
+    .meaning-red {
+      color: #be123c;
+      font-weight: bold;
+      font-size: 15px;
+    }
+
+    .sentences-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-right: 4px solid #0d9488;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    /* تصميم الخلفية (الجدول) */
+    .back-header {
+      background: linear-gradient(90deg, #1e3a8a, #2563eb, #0d9488);
+      color: #fff;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .tag {
+      background: rgba(255,255,255,0.2);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 13px;
+    }
+
+    th {
+      background: #1d4ed8;
+      color: #fff;
+      padding: 8px;
+      text-align: right;
+    }
+
+    td {
+      padding: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+
+    /* إخفاء الإجابة في البداية */
+    #back-section {
+      display: none;
+      margin-top: 15px;
+      border-top: 2px dashed #94a3b8;
+      padding-top: 15px;
+    }
+
+    /* أزرار التحكم */
+    .controls {
+      width: 100%;
+      max-width: 450px;
+    }
+
+    .btn-show {
+      width: 100%;
+      padding: 14px;
+      background: #1e3a8a;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .rating-buttons {
+      display: none;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .rate-btn {
+      padding: 10px 4px;
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      font-weight: bold;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .rate-btn span {
+      font-size: 11px;
+      font-weight: normal;
+      margin-top: 2px;
+      opacity: 0.9;
+    }
+
+    .btn-again { background: #dc2626; }
+    .btn-hard  { background: #d97706; }
+    .btn-good  { background: #16a34a; }
+    .btn-easy  { background: #2563eb; }
+  </style>
+</head>
+<body oncontextmenu="return false;"> <!-- يمنع القائمة المنبثقة عند الضغط المطول -->
+
+  <div class="card-container">
+    <!-- الوجه (Front) -->
+    <div id="front-section">
+      <div class="badge" dir="ltr">VOCABULARY A2 (Set 2) - Card 1 / 22</div>
+      
+      <div class="front-box">
+        <span style="color:#1d4ed8; font-weight:bold;">الكلمة بالعربي:</span>
+        <span class="meaning-red">نصيحة، إكرامية، طرف أو رأس شيء، يميل أو يقلب</span>
+      </div>
+
+      <div class="sentences-box">
+        <div style="color:#0f766e; font-weight:bold; margin-bottom:4px;">الجمل الموجودة بالنص بالعربي:</div>
+        • أعطاني معلمي نصيحة مفيدة. / إليك بعض النصائح لتعلم الإنجليزية.<br>
+        • تركت إكرامية للنادل.<br>
+        • رأس قلمي مكسور. / لدى الكلب طرف أبيض في ذيله.<br>
+        • قلب الصندوق. / مال الكأس وانسكب الماء.
+      </div>
+    </div>
+
+    <!-- الخلف (Back) -->
+    <div id="back-section">
+      <div class="back-header">
+        <span>1. <span dir="ltr">Tip</span></span>
+        <span class="tag" dir="ltr">Noun / Verb</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>المعنى والشرح</th>
+            <th>جملة A2 والترجمة</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>المعنى الأول:</strong> نصيحة أو معلومة مفيدة</td>
+            <td dir="ltr" style="text-align:left;">
+              <strong>My teacher gave me a useful tip.</strong><br>
+              <span dir="rtl" style="display:block; text-align:right; color:#475569;">أعطاني معلمي نصيحة مفيدة.</span>
+            </td>
+          </tr>
+          <tr>
+            <td><strong>المعنى الثاني:</strong> إكرامية</td>
+            <td dir="ltr" style="text-align:left;">
+              <strong>I left a tip for the waiter.</strong><br>
+              <span dir="rtl" style="display:block; text-align:right; color:#475569;">تركت إكرامية للنادل.</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- أزرار التفاعل أسفل البطاقة -->
+  <div class="controls">
+    <button id="show-answer-btn" class="btn-show" onclick="showAnswer()">إظهار الإجابة</button>
+
+    <div id="rating-section" class="rating-buttons">
+      <button class="rate-btn btn-again" onclick="nextCard('مجدداً')">مجدداً <span>&lt;10 د</span></button>
+      <button class="rate-btn btn-hard" onclick="nextCard('صعب')">صعب <span>43 د</span></button>
+      <button class="rate-btn btn-good" onclick="nextCard('جيد')">جيد <span>55 د</span></button>
+      <button class="rate-btn btn-easy" onclick="nextCard('سهل')">سهل <span>5 أيام</span></button>
+    </div>
+  </div>
+
+  <script>
+    function showAnswer() {
+      document.getElementById('back-section').style.display = 'block';
+      document.getElementById('show-answer-btn').style.display = 'none';
+      document.getElementById('rating-section').style.display = 'grid';
+    }
+
+    function nextCard(choice) {
+      alert('تم تسجيل تقييمك: (' + choice + '). في التطبيق الكامل سيتم الانتقال للبطاقة التالية تلقائياً وحساب موعد المراجعة القادم!');
+      // إعادة البطاقة للوجه للتجربة
+      document.getElementById('back-section').style.display = 'none';
+      document.getElementById('rating-section').style.display = 'none';
+      document.getElementById('show-answer-btn').style.display = 'block';
+    }
+  </script>
+
+</body>
+</html>
