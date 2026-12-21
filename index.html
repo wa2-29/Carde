@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منصة البطاقات الذكية</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    body {
+      font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+      background-color: #e2e8f0;
+      margin: 0; padding: 12px;
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+    }
+
+    /* شاشة القفل (كلمة المرور) */
+    #lock-screen {
+      width: 100%; max-width: 400px;
+      background: #ffffff; border-radius: 14px;
+      padding: 25px 20px; text-align: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+      margin-top: 40px;
+    }
+    #lock-screen h2 { color: #1e3a8a; margin-top: 0; }
+    #password-input {
+      width: 100%; padding: 12px; margin: 12px 0;
+      border: 2px solid #cbd5e1; border-radius: 8px;
+      font-size: 16px; text-align: center; outline: none;
+    }
+    #password-input:focus { border-color: #2563eb; }
+    #lock-error { color: #dc2626; font-size: 13px; margin-bottom: 10px; display: none; }
+
+    /* شاشة القائمة (لمن لديه أكثر من ملف) */
+    #menu-screen {
+      width: 100%; max-width: 450px; display: none; margin-top: 20px;
+    }
+    .menu-title { text-align: center; color: #1e293b; margin-bottom: 15px; }
+    .deck-btn {
+      width: 100%; padding: 15px; margin-bottom: 10px;
+      background: #ffffff; border: 2px solid #93c5fd; border-right: 6px solid #2563eb;
+      border-radius: 10px; font-size: 16px; font-weight: bold; color: #1e3a8a;
+      text-align: right; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    }
+
+    /* شريط الإحصائيات العلوي */
+    .stats-bar {
+      width: 100%; max-width: 500px;
+      display: none; justify-content: space-between; align-items: center;
+      background: #1e293b; color: #fff;
+      padding: 8px 14px; border-radius: 10px; margin-bottom: 12px; font-size: 13px;
+    }
+    .count-due { color: #4ade80; font-weight: bold; }
+    .btn-small {
+      background: rgba(255,255,255,0.18); color: #fff;
+      border: none; padding: 5px 9px; border-radius: 6px; font-size: 11px; cursor: pointer;
+    }
+
+    /* منطقة البطاقات */
+    .card-wrapper { width: 100%; max-width: 500px; margin-bottom: 15px; display: none; }
+    #back-section { display: none; margin-top: 12px; }
+
+    /* أزرار التحكم */
+    .controls { width: 100%; max-width: 500px; position: sticky; bottom: 10px; display: none; }
+    .btn-show {
+      width: 100%; padding: 14px; background: #1e3a8a; color: #fff;
+      border: none; border-radius: 10px; font-size: 16px; font-weight: bold;
+      cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+    }
+    .rating-buttons { display: none; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .rate-btn {
+      padding: 10px 4px; border: none; border-radius: 8px; color: #fff;
+      font-weight: bold; font-size: 13px; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .rate-btn span { font-size: 11px; font-weight: normal; margin-top: 2px; opacity: 0.9; }
+    .btn-again { background: #dc2626; }
+    .btn-hard  { background: #d97706; }
+    .btn-good  { background: #16a34a; }
+    .btn-easy  { background: #2563eb; }
+
+    .message-box {
+      width: 100%; max-width: 500px; background: #fff;
+      border-radius: 12px; padding: 25px 15px; text-align: center; display: none;
+    }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+
+  <!-- 1. شاشة القفل -->
+  <div id="lock-screen">
+    <h2>🔒 دخول المشتركين</h2>
+    <p id="welcome-user" style="color:#475569; font-size:14px;">أدخلي رمز الدخول الخاص بكِ لفتح البطاقات:</p>
+    <input type="password" id="password-input" placeholder="اكتبي رمز الدخول هنا">
+    <div id="lock-error">رمز الدخول غير صحيح، حاولي مرة أخرى!</div>
+    <button class="btn-show" onclick="checkPassword()">دخول</button>
+  </div>
+
+  <!-- 2. شاشة القائمة (لأصحاب أكثر من ملف) -->
+  <div id="menu-screen">
+    <h3 class="menu-title">📚 ملفات البطاقات الخاصة بكِ:</h3>
+    <div id="decks-list"></div>
+  </div>
+
+  <!-- 3. شريط الإحصائيات -->
+  <div class="stats-bar" id="stats-bar">
+    <button class="btn-small" id="back-to-menu-btn" onclick="openMenu()" style="display:none;">← القائمة</button>
+    <div>متبقٍ: <span id="due-count" class="count-due">0</span></div>
+    <button class="btn-small" onclick="resetProgress()">إعادة ضبط</button>
+  </div>
+
+  <!-- 4. منطقة البطاقة -->
+  <div class="card-wrapper" id="card-area">
+    <div id="front-section"></div>
+    <div id="back-section"></div>
+  </div>
+
+  <div class="message-box" id="loading-screen">جاري تحميل البطاقات...</div>
+
+  <div class="message-box" id="done-screen">
+    <h2 style="color:#16a34a;">أحسنت! 🎉</h2>
+    <p>لقد أكملت مراجعة جميع البطاقات المستحقة الآن.</p>
+    <button class="btn-show" style="margin-top:10px;" onclick="resetProgress()">مراجعة الكل من جديد</button>
+  </div>
+
+  <!-- 5. أزرار التحكم -->
+  <div class="controls" id="controls-area">
+    <button id="show-answer-btn" class="btn-show" onclick="showAnswer()">إظهار الإجابة</button>
+    <div id="rating-section" class="rating-buttons">
+      <button class="rate-btn btn-again" onclick="rateCard('again')">مجدداً <span>&lt;1 د</span></button>
+      <button class="rate-btn btn-hard"  onclick="rateCard('hard')">صعب <span>12 د</span></button>
+      <button class="rate-btn btn-good"  onclick="rateCard('good')">جيد <span>1 ي</span></button>
+      <button class="rate-btn btn-easy"  onclick="rateCard('easy')">سهل <span>4 ي</span></button>
+    </div>
+  </div>
+
+  <script>
+    // ========================================================
+    // ⭐ قاعدة بيانات العملاء (هنا تضيفين أو تعدلين العملاء) ⭐
+    // ========================================================
+    const usersConfig = {
+      // العميل الأول: أحمد (ملف واحد)
+      "ahmed": {
+        name: "أحمد",
+        pass: "1122", // كلمة المرور الخاصة بأحمد
+        decks: [
+          { title: "كلمات A2 - المجموعة 1", file: "ahmed_1.txt" }
+        ]
+      },
+      // العميل الثاني: سارة (ملفان)
+      "sara": {
+        name: "سارة",
+        pass: "5566", // كلمة المرور الخاصة بسارة
+        decks: [
+          { title: "المستوى الأول - كلمات يومية", file: "sara_1.txt" },
+          { title: "المستوى الثاني - كلمات السفر", file: "sara_2.txt" }
+        ]
+      }
+    };
+
+    // معرفة أي عميل فتح الرابط (من الجزء ?u= في الرابط)
+    const params = new URLSearchParams(window.location.search);
+    const userId = params.get("u");
+    const currentUser = usersConfig[userId];
+
+    let activeFile = "";
+    let cardsData = [];
+    let progress = {};
+    let currentCard = null;
+
+    // التحقق من وجود العميل في الرابط
+    if (!currentUser) {
+      document.getElementById("lock-screen").innerHTML = "<h2>⚠️ رابط غير صالح</h2><p>تأكدي من استخدام الرابط الخاص بكِ المرسل من الإدارة.</p>";
+    } else {
+      document.getElementById("welcome-user").innerText = "أهلاً " + currentUser.name + "، أدخل رمز الدخول الخاص بك:";
+      // إذا كان العميل قد سجل دخوله سابقاً في نفس الهاتف لا نطلب الرمز مجدداً
+      if (localStorage.getItem("auth_" + userId) === currentUser.pass) {
+        afterLogin();
+      }
+    }
+
+    // التحقق من كلمة المرور
+    function checkPassword() {
+      const input = document.getElementById("password-input").value.trim();
+      if (input === currentUser.pass) {
+        localStorage.setItem("auth_" + userId, input);
+        afterLogin();
+      } else {
+        document.getElementById("lock-error").style.display = "block";
+      }
+    }
+
+    // ماذا يحدث بعد إدخال كلمة المرور الصحيحة؟
+    function afterLogin() {
+      document.getElementById("lock-screen").style.display = "none";
+      if (currentUser.decks.length === 1) {
+        // إذا كان عنده ملف واحد فقط ← يفتح مباشرة!
+        startDeck(currentUser.decks[0].file);
+      } else {
+        // إذا كان عنده أكثر من ملف ← تظهر له القائمة!
+        openMenu();
+      }
+    }
+
+    // فتح شاشة القائمة
+    function openMenu() {
+      document.getElementById("card-area").style.display = "none";
+      document.getElementById("stats-bar").style.display = "none";
+      document.getElementById("controls-area").style.display = "none";
+      document.getElementById("done-screen").style.display = "none";
+      document.getElementById("menu-screen").style.display = "block";
+
+      const list = document.getElementById("decks-list");
+      list.innerHTML = "";
+      currentUser.decks.forEach(deck => {
+        const btn = document.createElement("button");
+        btn.className = "deck-btn";
+        btn.innerText = "📘 " + deck.title;
+        btn.onclick = () => startDeck(deck.file);
+        list.appendChild(btn);
+      });
+    }
+
+    function unquoteField(str) {
+      if (!str) return "";
+      str = str.trim();
+      if (str.startsWith('"') && str.endsWith('"')) {
+        str = str.slice(1, -1).replace(/""/g, '"');
+      }
+      return str;
+    }
+
+    // تحميل ملف البطاقات المحدد
+    async function startDeck(fileName) {
+      activeFile = fileName;
+      progress = JSON.parse(localStorage.getItem("prog_" + userId + "_" + fileName)) || {};
+
+      document.getElementById("menu-screen").style.display = "none";
+      document.getElementById("loading-screen").style.display = "block";
+      document.getElementById("back-to-menu-btn").style.display = currentUser.decks.length > 1 ? "inline-block" : "none";
+
+      try {
+        const res = await fetch(fileName + "?v=" + Date.now());
+        if (!res.ok) throw new Error();
+        const text = await res.text();
+        const lines = text.split(/\r?\n/);
+
+        cardsData = [];
+        lines.forEach((line, index) => {
+          if (!line.trim() || line.startsWith("#")) return;
+          const parts = line.split("\t");
+          if (parts.length >= 2) {
+            cardsData.push({
+              id: "card_" + index,
+              front: unquoteField(parts[0]),
+              back: unquoteField(parts[1])
+            });
+          }
+        });
+
+        document.getElementById("loading-screen").style.display = "none";
+        document.getElementById("stats-bar").style.display = "flex";
+        loadNextCard();
+      } catch (e) {
+        document.getElementById("loading-screen").innerText = "خطأ: تأكدي من رفع الملف (" + fileName + ") على GitHub.";
+      }
+    }
+
+    function saveProgress() {
+      localStorage.setItem("prog_" + userId + "_" + activeFile, JSON.stringify(progress));
+    }
+
+    function loadNextCard() {
+      const now = Date.now();
+      const dueCards = cardsData.filter(c => !progress[c.id] || progress[c.id].nextReview <= now);
+      document.getElementById("due-count").innerText = dueCards.length;
+
+      if (dueCards.length === 0) {
+        document.getElementById("card-area").style.display = "none";
+        document.getElementById("controls-area").style.display = "none";
+        document.getElementById("done-screen").style.display = "block";
+        return;
+      }
+
+      document.getElementById("card-area").style.display = "block";
+      document.getElementById("controls-area").style.display = "block";
+      document.getElementById("done-screen").style.display = "none";
+
+      currentCard = dueCards[0];
+      document.getElementById("front-section").innerHTML = currentCard.front;
+      document.getElementById("back-section").innerHTML = currentCard.back;
+
+      document.getElementById("back-section").style.display = "none";
+      document.getElementById("rating-section").style.display = "none";
+      document.getElementById("show-answer-btn").style.display = "block";
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showAnswer() {
+      document.getElementById("back-section").style.display = "block";
+      document.getElementById("show-answer-btn").style.display = "none";
+      document.getElementById("rating-section").style.display = "grid";
+    }
+
+    function rateCard(rating) {
+      if (!currentCard) return;
+      const now = Date.now();
+      const MIN = 60 * 1000, DAY = 24 * 60 * MIN;
+      let p = progress[currentCard.id] || { interval: 1, reps: 0 };
+
+      if (rating === "again") { p.nextReview = now + 1 * MIN; p.interval = 1; p.reps = 0; }
+      else if (rating === "hard") { p.nextReview = now + 12 * MIN; }
+      else if (rating === "good") { p.reps += 1; p.interval = p.reps === 1 ? 1 : p.interval * 2; p.nextReview = now + p.interval * DAY; }
+      else if (rating === "easy") { p.reps += 1; p.interval = p.reps === 1 ? 4 : p.interval * 3; p.nextReview = now + p.interval * DAY; }
+
+      progress[currentCard.id] = p;
+      saveProgress();
+      loadNextCard();
+    }
+
+    function resetProgress() {
+      if (confirm("هل أنت متأكد من إعادة ضبط تقدم المراجعة؟")) {
+        progress = {};
+        saveProgress();
+        loadNextCard();
+      }
+    }
+  </script>
+</body>
+</html>
