@@ -15,17 +15,20 @@
       display: flex; flex-direction: column; align-items: center; min-height: 100vh;
     }
 
-    /* شاشة الحظر / الرسائل */
+    /* شاشة الرسائل والتحميل */
     .message-box {
       width: 100%; max-width: 450px; background: #fff;
       border-radius: 14px; padding: 25px 20px; text-align: center;
       box-shadow: 0 6px 18px rgba(0,0,0,0.1); margin-top: 30px;
     }
     .message-box h2 { margin-top: 0; }
-    .id-badge {
-      display: inline-block; background: #f1f5f9; border: 1px dashed #94a3b8;
-      padding: 6px 12px; border-radius: 8px; font-family: monospace;
-      font-size: 15px; color: #0f172a; margin-top: 10px;
+
+    /* شريط النسخة المجانية */
+    .free-banner {
+      width: 100%; max-width: 500px; display: none;
+      background: #fef3c7; border: 1px solid #f59e0b; color: #92400e;
+      padding: 8px 12px; border-radius: 10px; margin-bottom: 10px;
+      font-size: 12px; text-align: center; font-weight: bold;
     }
 
     /* شاشة القائمة */
@@ -78,14 +81,10 @@
 <body oncontextmenu="return false;">
 
   <!-- شاشة التحميل -->
-  <div class="message-box" id="loading-screen">جاري التحقق من الاشتراك...</div>
+  <div class="message-box" id="loading-screen">جاري التحميل...</div>
 
-  <!-- شاشة الرفض (إذا لم يكن مشتركاً) -->
-  <div class="message-box" id="deny-screen" style="display:none;">
-    <h2 style="color:#dc2626;">⛔ حساب غير مصرح له</h2>
-    <p id="deny-msg" style="color:#475569;">عذراً، هذا الحساب غير مسجل في قائمة المشتركين.</p>
-    <div id="user-id-display" class="id-badge" style="display:none;"></div>
-  </div>
+  <!-- شريط النسخة المجانية (يظهر للزوار غير المسجلين فقط) -->
+  <div class="free-banner" id="free-banner"></div>
 
   <!-- شاشة القائمة (لأصحاب أكثر من ملف) -->
   <div id="menu-screen">
@@ -125,62 +124,58 @@
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.expand(); // فتح التطبيق بملء الشاشة داخل تليجرام
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tg) tg.expand();
 
-    let currentUserId = null;
+    let currentUserId = "guest";
     let currentUser = null;
     let activeFile = "";
     let cardsData = [];
     let progress = {};
     let currentCard = null;
 
+    // اسم الملف المجاني المتاح للجميع
+    const FREE_FILE = "free.txt";
+
     async function initApp() {
-      // 1. قراءة معرّف تليجرام الخاص بالمستخدم الحالي
-      const tgUser = tg.initDataUnsafe && tg.initDataUnsafe.user;
-      if (!tgUser || !tgUser.id) {
-        showDeny("يرجى فتح هذا التطبيق من داخل بوت تليجرام فقط.");
-        return;
+      // قراءة معرّف تليجرام إن وُجد
+      const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
+      if (tgUser && tgUser.id) {
+        currentUserId = String(tgUser.id);
       }
 
-      currentUserId = String(tgUser.id);
-
       try {
-        // 2. قراءة دفتر العملاء المنفصل (users.json)
+        // قراءة ملف المشتركين users.json
         const res = await fetch("users.json?v=" + Date.now());
-        if (!res.ok) throw new Error();
-        const usersDb = await res.json();
-
-        // 3. البحث عن رقم حساب المستخدم داخل دفتر العملاء
-        currentUser = usersDb[currentUserId];
-
-        if (!currentUser) {
-          showDeny("هذا الحساب غير مشترك. أرسل الرقم التالي للإدارة لتفعيل حسابك:", currentUserId);
-          return;
+        if (res.ok) {
+          const usersDb = await res.json();
+          currentUser = usersDb[currentUserId] || null;
         }
+      } catch (e) {
+        // إذا تعذر تحميل users.json نفتح النسخة المجانية
+        currentUser = null;
+      }
 
+      if (currentUser && currentUser.decks && currentUser.decks.length > 0) {
+        // مستخدم مسجل (عميل مدفوع)
         document.getElementById("loading-screen").style.display = "none";
         document.getElementById("welcome-title").innerText = "أهلاً " + currentUser.name + " 👋 اختر الرزمة:";
 
-        // إذا كان عنده ملف واحد يفتح مباشرة، وإذا أكثر تظهر له القائمة
         if (currentUser.decks.length === 1) {
           startDeck(currentUser.decks[0].file);
         } else {
           openMenu();
         }
-      } catch (e) {
-        showDeny("تعذر تحميل قائمة المشتركين. تأكدي من رفع ملف users.json على GitHub.");
-      }
-    }
+      } else {
+        // زائر جديد غير مسجل ← فتح الملف المجاني تلقائياً
+        const banner = document.getElementById("free-banner");
+        banner.style.display = "block";
+        banner.innerText = currentUserId !== "guest"
+          ? "🎁 نسخة مجانية تجريبية — للاشتراك أرسل رقمك: " + currentUserId
+          : "🎁 نسخة مجانية تجريبية";
 
-    function showDeny(msg, showId = null) {
-      document.getElementById("loading-screen").style.display = "none";
-      document.getElementById("deny-screen").style.display = "block";
-      document.getElementById("deny-msg").innerText = msg;
-      if (showId) {
-        const badge = document.getElementById("user-id-display");
-        badge.style.display = "inline-block";
-        badge.innerText = "ID: " + showId;
+        currentUser = { name: "زائر", decks: [{ title: "الرزمة المجانية", file: FREE_FILE }] };
+        startDeck(FREE_FILE);
       }
     }
 
