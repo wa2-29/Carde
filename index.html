@@ -41,6 +41,14 @@
       text-align: right; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.06);
     }
 
+    /* زر الرزمة المجانية الاختياري */
+    .free-deck-btn {
+      width: 100%; padding: 15px; margin-top: 14px;
+      background: #fefce8; border: 2px solid #eab308; border-right: 6px solid #ca8a04;
+      border-radius: 10px; font-size: 16px; font-weight: bold; color: #854d0e;
+      text-align: right; cursor: pointer; box-shadow: 0 3px 8px rgba(0,0,0,0.06);
+    }
+
     /* شريط الإحصائيات العلوي */
     .stats-bar {
       width: 100%; max-width: 500px; display: none;
@@ -86,7 +94,7 @@
   <!-- شريط النسخة المجانية (يظهر للزوار غير المسجلين فقط) -->
   <div class="free-banner" id="free-banner"></div>
 
-  <!-- شاشة القائمة (لأصحاب أكثر من ملف) -->
+  <!-- شاشة القائمة -->
   <div id="menu-screen">
     <h3 class="menu-title" id="welcome-title">📚 ملفات البطاقات الخاصة بك:</h3>
     <div id="decks-list"></div>
@@ -129,6 +137,7 @@
 
     let currentUserId = "guest";
     let currentUser = null;
+    let isSubscribed = false;
     let activeFile = "";
     let cardsData = [];
     let progress = {};
@@ -138,36 +147,30 @@
     const FREE_FILE = "free.txt";
 
     async function initApp() {
-      // قراءة معرّف تليجرام إن وُجد
       const tgUser = tg && tg.initDataUnsafe ? tg.initDataUnsafe.user : null;
       if (tgUser && tgUser.id) {
         currentUserId = String(tgUser.id);
       }
 
       try {
-        // قراءة ملف المشتركين users.json
         const res = await fetch("users.json?v=" + Date.now());
         if (res.ok) {
           const usersDb = await res.json();
           currentUser = usersDb[currentUserId] || null;
         }
       } catch (e) {
-        // إذا تعذر تحميل users.json نفتح النسخة المجانية
         currentUser = null;
       }
 
       if (currentUser && currentUser.decks && currentUser.decks.length > 0) {
-        // مستخدم مسجل (عميل مدفوع)
+        // مستخدم مسجل (عميل مشترك)
+        isSubscribed = true;
         document.getElementById("loading-screen").style.display = "none";
         document.getElementById("welcome-title").innerText = "أهلاً " + currentUser.name + " 👋 اختر الرزمة:";
-
-        if (currentUser.decks.length === 1) {
-          startDeck(currentUser.decks[0].file);
-        } else {
-          openMenu();
-        }
+        openMenu();
       } else {
         // زائر جديد غير مسجل ← فتح الملف المجاني تلقائياً
+        isSubscribed = false;
         const banner = document.getElementById("free-banner");
         banner.style.display = "block";
         banner.innerText = currentUserId !== "guest"
@@ -188,6 +191,8 @@
 
       const list = document.getElementById("decks-list");
       list.innerHTML = "";
+
+      // إضافة ملفات العميل الخاصة
       currentUser.decks.forEach(deck => {
         const btn = document.createElement("button");
         btn.className = "deck-btn";
@@ -195,6 +200,15 @@
         btn.onclick = () => startDeck(deck.file);
         list.appendChild(btn);
       });
+
+      // إضافة زر الرزمة المجانية الدائم للمشتركين فقط
+      if (isSubscribed) {
+        const freeBtn = document.createElement("button");
+        freeBtn.className = "free-deck-btn";
+        freeBtn.innerText = "🎁 تصفح الرزمة المجانية";
+        freeBtn.onclick = () => startDeck(FREE_FILE);
+        list.appendChild(freeBtn);
+      }
     }
 
     function unquoteField(str) {
@@ -213,7 +227,7 @@
       document.getElementById("menu-screen").style.display = "none";
       document.getElementById("loading-screen").style.display = "block";
       document.getElementById("loading-screen").innerText = "جاري تحميل البطاقات...";
-      document.getElementById("back-to-menu-btn").style.display = currentUser.decks.length > 1 ? "inline-block" : "none";
+      document.getElementById("back-to-menu-btn").style.display = isSubscribed ? "inline-block" : "none";
 
       try {
         const res = await fetch(fileName + "?v=" + Date.now());
